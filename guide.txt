@@ -1,0 +1,23 @@
+this game will be called ghar ke patte !
+it will be hosted online for free on vercel 
+
+1-it will be a game of cards with everyone on session based id no login needed
+2-to play multiplayer one need to host a game and a room id and pass will be generated it should be very unique
+3-players can join upto 20 in a single room
+
+how to play -
+1-when creating room the host needs to select the type of room like how mnay decks of cards will be used to play
+2-then based on total number of players selected all the cards will be randomly divided between all players eaully if possible one or few may get 1 extra if not all even 
+3-so it will be a turned based game of cards where one person will be radnomly chosen to play a round of 1 specifc number and that number will go on till the round ends
+
+4-now when the first person calls any number lets say 5 so everyone has to play that same number 
+5-anyone can lie and say they have put down x number cards of 5 and the person next to them can either check or pass whether it was false , if it was false the person who threw the wrong cards calling them as 5 will have to take the all the cards that are put down in that round
+6-if it was true the person who checked will have to take all the cards similarly
+7-now whoever empties their all the cards 1st and respectivly will be ranked in thar order upto the number of ranks decided by the host
+
+summary-
+host selects the type of room - number of players , pass , id will be unique randomly , after which rank is attained like 1st,2nd,3rd etc till when the game will run 
+each players should get equall no. of random cards if possible it should not exceed with +1 with the min cards one got
+the person who start the game will be random and either from his left or right the game will began in a cricle conituing till everyone passed their turn till a full round with everyone choosing to pass then that round cards will be discarded and a new round will began by the person who is after the player of thre the cards ar last on the table 
+so one can either check the last thrown cards of a player on the table , say 3rd player threw 3 cards on table claiming cards of 5 , then 4th one passed and 5th one too , now 6th one check so last was thrown by player 3rd so his 3 cards will be checked by the player who checked , if checks win the loser get all the cards on table and false vice versa 
+so goal is to emoty their cards on hand till the number of ranks is attained by players 

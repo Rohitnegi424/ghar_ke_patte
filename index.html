@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Play Ghar ke Patte! with friends. Host a private bluff card table for up to 20 with optional room voice.">
+    <meta name="theme-color" content="#f8f3e9">
+    <title>Ghar ke Patte! · The bluff card game</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./" aria-label="Ghar ke Patte home">
+          <span class="brand-icon" aria-hidden="true">♠</span>
+          <span>Ghar ke <em>Patte!</em></span>
+        </a>
+        <nav aria-label="Main navigation">
+          <button class="subtle-button" type="button" data-action="rules">How to play</button>
+          <button class="button button-dark nav-cta" type="button" data-action="join">Join room</button>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <footer class="site-footer">
+      <div class="wrap footer-inner"><span><span aria-hidden="true">♠</span> Ghar ke Patte!</span><button class="subtle-button" type="button" data-action="rules">Game rules</button></div>
+    </footer>
+    <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <div id="announcement" class="sr-only" aria-live="polite"></div>
+    <div id="voice-audio" hidden></div>
+    <script type="module" src="/src/app.js"></script>
+  </body>
+</html>
