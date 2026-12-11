@@ -64,7 +64,7 @@ test('20 seats are dealt a balanced and complete set of cards, with private view
   assert.ok(view.players.every((player) => !('hand' in player) && !('tokenHash' in player)))
 })
 
-test('a later player can check a bluff after a pass and the bluffer takes the entire pile', () => {
+test('a later player who catches a bluff after a pass leads the next round', () => {
   const { room, a, b, c } = table()
   move(room, a, 'play', [1], '5')
   assert.deepEqual(viewRoom(room, c, now, false).game.last, { playerId: a.id, count: 1 })
@@ -74,7 +74,20 @@ test('a later player can check a bluff after a pass and the bluffer takes the en
   assert.equal(room.game.reveal.loser, a.name)
   assert.equal(a.hand.length, 2)
   assert.equal(room.game.pile.length, 0)
-  assert.equal(room.game.turnId, b.id)
+  assert.equal(room.game.turnId, c.id)
+})
+
+test('a player whose cards match the chaal leads the next round after being checked', () => {
+  const { room, a, b } = table()
+  move(room, a, 'play', [0], '5')
+  move(room, b, 'check')
+  assert.equal(room.game.reveal.truthful, true)
+  assert.equal(b.hand.length, 2)
+  assert.equal(room.game.round, 2)
+  assert.equal(room.game.claim, null)
+  assert.equal(room.game.turnId, a.id)
+  move(room, a, 'play', [1], '7')
+  assert.equal(room.game.claim, '7')
 })
 
 test('the opening chaal stays fixed and a check reveals only the latest batch', () => {
@@ -144,6 +157,7 @@ test('the match finishes when the host’s chosen number of winners has been ran
   move(room, c, 'check')
   assert.equal(room.phase, 'playing')
   assert.equal(a.rank, 1)
+  assert.equal(room.game.turnId, b.id)
   move(room, b, 'play', [2], '9')
   move(room, c, 'pass')
   assert.equal(room.phase, 'finished')

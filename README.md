@@ -33,7 +33,8 @@ Free capacity is shared across rooms. At normal foreground polling rates, 20 act
 
 - Deals use standard decks without jokers. Hand sizes differ by at most one card.
 - The first player and play direction are random. The opening player picks the chaal number for that round. All remaining players use the same chaal until the next round.
-- A check reveals the latest cards played, even after other players pass. If any card differs from the chaal, the player who laid it takes the whole pile. If every card matches, the checker takes it. An all-pass pile is discarded. The eligible player after the most recent play opens the next round.
+- A check reveals the latest cards played, even after other players pass. If any card differs from the chaal, the player who laid it takes the whole pile and the checker sets the next chaal. If every card matches, the checker takes the pile and the player who laid the cards sets the next chaal. If that player just placed and the match continues, the next eligible player in turn order opens.
+- When everyone else passes, discard the pile. The next eligible player after the last play opens the next round.
 - A player who empties their hand earns a place when another play supersedes theirs, everyone else passes, or a challenge proves it truthful. If the match awards every place, the final player receives the last place automatically.
 - Every turn lasts up to 30 seconds. The game advances the turn on a timeout.
 - Empty rooms expire after 10 minutes. When the last player closes their tab, that countdown starts after the game detects the disconnect.

@@ -2,14 +2,17 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/fraunces'
 import '@fontsource-variable/fraunces/wght-italic.css'
 import './style.css'
-import { CODE_PATTERN } from './shared.js'
+import { CODE_PATTERN, ordinal } from './shared.js'
 import { button, entryForm, esc, fillWinnerOptions, home, icon, roomLayout, rules } from './html.js'
+import { createGameSound } from './sound.js'
 
 const main = document.querySelector('#main')
 const dialog = document.querySelector('#dialog')
 const toast = document.querySelector('#toast')
 const announcement = document.querySelector('#announcement')
 const navCta = document.querySelector('.nav-cta')
+const soundToggle = document.querySelector('#sound-toggle')
+const sounds = createGameSound()
 const selection = new Set()
 const SESSION_KEY = 'gkp-seat'
 const PROFILE_KEY = 'gkp-profile'
@@ -102,8 +105,16 @@ function showInvite() {
 function homeScreen() {
   main.innerHTML = home()
   navCta.hidden = false
+  soundToggle.hidden = true
   document.body.classList.remove('in-room')
   document.title = 'Ghar ke Patte! · The bluff card game'
+}
+
+function syncSoundButton() {
+  soundToggle.hidden = !sounds.available
+  soundToggle.setAttribute('aria-pressed', String(sounds.enabled))
+  soundToggle.title = sounds.enabled ? 'Mute game sound effects' : 'Enable game sound effects'
+  soundToggle.innerHTML = icon(sounds.enabled ? 'volume-2' : 'volume-x')
 }
 
 function latestPlayId(game) {
@@ -117,9 +128,16 @@ function paintRoom(next) {
   if (state?.game?.id !== next.game?.id || next.phase !== 'playing') selection.clear()
   const handIds = new Set(next.hand.map((card) => card.id))
   for (const id of selection) if (!handIds.has(id)) selection.delete(id)
+  const sameMatch = next.game && next.game.id === state?.game?.id
   const nextPlay = latestPlayId(next.game)
-  const newPlay = next.phase === 'playing' && nextPlay && next.game.id === state?.game?.id &&
+  const newPlay = sameMatch && next.phase === 'playing' && nextPlay &&
     nextPlay !== latestPlayId(state.game)
+  const finished = sameMatch && state.phase === 'playing' && next.phase === 'finished'
+  const place = next.game ? next.game.rankings.indexOf(next.me) + 1 : 0
+  const placed = sameMatch && place > 0 && !state.game.rankings.includes(next.me)
+  const dealt = state?.phase === 'lobby' && next.phase === 'playing'
+  const latestCheck = next.game?.reveal && next.game.log.find((event) => event.type === 'check')
+  const checked = sameMatch && latestCheck && !state.game.log.some((event) => event.id === latestCheck.id)
   if (next.phase !== state?.phase || next.game?.step !== state?.game?.step || next.game?.id !== state?.game?.id) {
     if (next.phase === 'playing') {
       const player = next.players.find((seat) => seat.id === next.game.turnId)
@@ -127,9 +145,13 @@ function paintRoom(next) {
       const last = newPlay && next.players.find((seat) => seat.id === next.game.last.playerId)
       const count = next.game.last?.count
       const play = last ? ` ${last.name} threw ${count} ${count === 1 ? 'card' : 'cards'}.` : ''
-      announcement.textContent = `Round ${next.game.round}.${roundChaal}${play} ${player?.id === next.me ? 'Your turn.' : `${player?.name}’s turn.`}`
+      const ranking = placed ? `You finished ${ordinal(place)}. ` : ''
+      announcement.textContent = `${ranking}Round ${next.game.round}.${roundChaal}${play} ${player?.id === next.me ? 'Your turn.' : `${player?.name}’s turn.`}`
+    } else if (next.phase === 'finished') {
+      const winner = next.players.find((seat) => seat.id === next.game.rankings[0])
+      announcement.textContent = place === 1 ? 'You win!' : winner ? `${winner.name} wins.` : 'The game is over.'
     } else {
-      announcement.textContent = next.phase === 'lobby' ? 'You are in the lobby.' : 'The game is over. Final standings are available.'
+      announcement.textContent = 'You are in the lobby.'
     }
   }
   const html = roomLayout(next, selection, chaal)
@@ -147,6 +169,7 @@ function paintRoom(next) {
     const handPosition = main.querySelector('.hand-cards')?.scrollLeft
     main.innerHTML = html
     if (newPlay) main.querySelector('.table-pile')?.classList.add('is-dealing')
+    if (finished || placed) main.querySelector('[data-celebration]')?.classList.add('celebrating')
     if (activity === false) main.querySelector('.activity details')?.removeAttribute('open')
     if (logPosition && main.querySelector('.activity ol')) main.querySelector('.activity ol').scrollTop = logPosition
     if (handPosition && main.querySelector('.hand-cards')) main.querySelector('.hand-cards').scrollLeft = handPosition
@@ -157,12 +180,18 @@ function paintRoom(next) {
     if (focused && !dialog.open) (restore && !restore.disabled ? restore : main.querySelector('#table-status') || main).focus({ preventScroll: true })
     signature = html
   }
+  if (finished) sounds.play('win')
+  else if (placed) sounds.play('place')
+  else if (checked) sounds.play(next.game.reveal.truthful ? 'match' : 'bluff')
+  else if (newPlay) sounds.play('play')
+  else if (dealt) sounds.play('deal')
   navCta.hidden = true
   document.body.classList.add('in-room')
   document.title = `${state.code} · Ghar ke Patte!`
   updateClock()
   updateConnection()
   if (firstPaint) {
+    syncSoundButton()
     window.scrollTo(0, 0)
     if (!dialog.open) main.focus({ preventScroll: true })
   }
@@ -436,6 +465,7 @@ async function copyInvite() {
 }
 
 document.addEventListener('click', (event) => {
+  if (event.isTrusted) sounds.unlock()
   const element = event.target.closest('[data-action]')
   if (!element) return
   const { action } = element.dataset
@@ -445,6 +475,7 @@ document.addEventListener('click', (event) => {
     case 'close': dialog.close(); break
     case 'invite': showInvite(); break
     case 'copy': void copyInvite(); break
+    case 'sound': sounds.toggle(); syncSoundButton(); break
     case 'leave':
       dialogPrompt('log-out', 'Leave the room?', state.phase === 'lobby' ? '<p>Your seat will open up.</p>' : '<p>You can rejoin your seat from this tab using the same room ID.</p>',
         button('close', 'Stay', 'outline') + button('confirm-leave', 'Leave room', 'dark', 'log-out'))
@@ -473,6 +504,7 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('submit', (event) => {
   if (!event.target.matches('[data-form]')) return
+  if (event.isTrusted) sounds.unlock()
   event.preventDefault()
   if (!event.target.querySelector('button[type="submit"]').disabled) void enter(event.target)
 })

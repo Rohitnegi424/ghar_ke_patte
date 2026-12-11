@@ -248,6 +248,42 @@ dialog form { display: grid; gap: 16px; }
 .activity li span { color: var(--red); }
 .results-crown { color: var(--gold); }
 .results-crown svg { width: 32px; height: 32px; }
+.table-confetti { position: absolute; inset: 0; overflow: hidden; z-index: 4; pointer-events: none; }
+.table-confetti > span {
+  position: absolute;
+  top: -14px;
+  left: var(--left, 50%);
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+  background: var(--confetti-color, #f1c66a);
+}
+.table-confetti > :nth-child(1) { --left: 8%; --drift: 24px; --delay: 80ms; }
+.table-confetti > :nth-child(2) { --left: 16%; --drift: -18px; --confetti-color: #e69a7f; --delay: 210ms; }
+.table-confetti > :nth-child(3) { --left: 23%; --drift: 32px; --confetti-color: #d9e6a9; }
+.table-confetti > :nth-child(4) { --left: 30%; --drift: -30px; --delay: 330ms; }
+.table-confetti > :nth-child(5) { --left: 37%; --drift: 40px; --confetti-color: #f6e3bd; --delay: 160ms; }
+.table-confetti > :nth-child(6) { --left: 45%; --drift: -48px; --confetti-color: #e69a7f; --delay: 260ms; }
+.table-confetti > :nth-child(7) { --left: 54%; --drift: 39px; --delay: 95ms; }
+.table-confetti > :nth-child(8) { --left: 62%; --drift: -41px; --confetti-color: #e69a7f; --delay: 310ms; }
+.table-confetti > :nth-child(9) { --left: 70%; --drift: 26px; --confetti-color: #f6e3bd; --delay: 170ms; }
+.table-confetti > :nth-child(10) { --left: 77%; --drift: -39px; --delay: 240ms; }
+.table-confetti > :nth-child(11) { --left: 84%; --drift: 24px; --confetti-color: #d9e6a9; --delay: 40ms; }
+.table-confetti > :nth-child(12) { --left: 92%; --drift: -25px; --confetti-color: #e69a7f; --delay: 180ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .celebrating .results-crown { animation: crown-arrives 480ms cubic-bezier(.2, .8, .28, 1.35) both; }
+  .celebrating .table-confetti > span { animation: confetti-falls 1.7s ease-in var(--delay, 0ms) both; }
+}
+@keyframes crown-arrives {
+  from { opacity: .4; transform: translateY(9px) scale(.78); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes confetti-falls {
+  0% { opacity: 0; transform: translateY(0) rotate(0); }
+  15%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--drift), 370px) rotate(390deg); }
+}
 .standings { width: min(100%, 420px); list-style: none; padding: 0; margin: 8px auto 12px; }
 .standings li { display: flex; align-items: center; gap: 9px; border-radius: 7px; border: 1px solid #e0c1845e; padding: 6px 9px; margin-block: 4px; text-align: start; background: #0c281e9e; overflow-wrap: anywhere; }
 .standings li > span:first-child { min-width: 29px; color: var(--gold); font-weight: 800; font-size: .83rem; }

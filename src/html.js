@@ -78,7 +78,7 @@ export function rules() {
       <li><strong>Deal the cards.</strong> The host chooses the decks, seat limit and number of winners. Everyone gets a random hand of nearly equal size. The first player and direction are chosen at random.</li>
       <li><strong>Set the chaal.</strong> The first player in each round chooses a card value and plays one or more cards face down. For a chaal of 5, everyone plays their cards as 5s until a new round starts. Players can bluff by laying other cards face down.</li>
       <li><strong>Play, pass or check.</strong> Check reveals the latest cards played, even if others have passed since. If every revealed card matches the chaal number, the checker takes the whole pile. If any card differs, the player who laid the cards takes it.</li>
-      <li><strong>Start the next round.</strong> After a check or after everyone else passes consecutively, the next player in order after the last play leads. An all-pass pile is discarded.</li>
+      <li><strong>Start the next round.</strong> The checker sets the new chaal if they catch a bluff. If all the cards match, the player who laid them sets it. If that player just placed, the next eligible player in turn order opens. When everyone else passes, discard the pile and let the next eligible player after the last play open.</li>
       <li><strong>Rank the winners.</strong> Your final play must stand before you earn a place. The match ends once the chosen number of winners has been ranked. If the host chose a place for everyone, the final player takes the last spot automatically.</li>
     </ol>
     <button type="button" class="button button-dark wide" data-action="close">Got it</button>`
@@ -174,12 +174,15 @@ function tablePile(game, last) {
   </div>`
 }
 
+const confetti = `<div class="table-confetti" aria-hidden="true">${'<span></span>'.repeat(12)}</div>`
+
 function table(state) {
   const { game } = state
   const turn = state.players.find((player) => player.id === game.turnId)
   const last = state.players.find((player) => player.id === game.last?.playerId)
   const me = game.turnId === state.me
-  return `<section class="felt game-felt" aria-labelledby="table-status">
+  return `<section class="felt game-felt" aria-labelledby="table-status" data-celebration>
+    ${game.rankings.includes(state.me) ? confetti : ''}
     <div class="felt-top"><span>ROUND ${game.round}</span><span>${game.direction === 1 ? '↻ Clockwise' : '↺ Counterclockwise'}</span><span class="turn-clock">${icon('clock-3')} <span id="turn-clock">—</span></span></div>
     <div class="felt-center">
       <h2 id="table-status" tabindex="-1">${game.claim ? `Chaal ${game.claim}` : 'Set the chaal'}</h2>
@@ -195,9 +198,10 @@ function hand(state, selection, chaal) {
   const ownTurn = game.turnId === state.me
   const handCards = [...state.hand].sort((a, b) => RANKS.indexOf(a.rank) - RANKS.indexOf(b.rank) || a.suit - b.suit || a.id - b.id)
   const selected = handCards.filter((card) => selection.has(card.id)).length
+  const place = game.rankings.indexOf(state.me) + 1
   return `<section class="panel hand-panel" aria-labelledby="hand-title">
     <div class="panel-heading"><h2 id="hand-title">Your hand</h2><span class="count-chip">${handCards.length} ${handCards.length === 1 ? 'card' : 'cards'}</span></div>
-    ${handCards.length ? `<div class="hand-cards" aria-label="Select cards to play">${handCards.map((card) => `<button type="button" class="playing-card ${red(card) ? 'red' : ''}" aria-label="${labelCard(card)}" aria-pressed="${selection.has(card.id)}" data-action="card" data-card="${card.id}">${cardFace(card)}</button>`).join('')}</div>` : `<p class="hand-empty">${state.players.find((player) => player.id === state.me)?.rank ? 'You’ve placed. You can watch the rest of the match.' : 'Your hand is empty. Waiting for your final play to stand.'}</p>`}
+    ${handCards.length ? `<div class="hand-cards" aria-label="Select cards to play">${handCards.map((card) => `<button type="button" class="playing-card ${red(card) ? 'red' : ''}" aria-label="${labelCard(card)}" aria-pressed="${selection.has(card.id)}" data-action="card" data-card="${card.id}">${cardFace(card)}</button>`).join('')}</div>` : `<p class="hand-empty">${place ? `You finished ${ordinal(place)}. You can watch the rest of the match.` : 'Your hand is empty. Waiting for your final play to stand.'}</p>`}
     <div class="move-controls">
       ${!game.claim && ownTurn ? `<label class="field chaal-field">Chaal number<select id="chaal-number"><option value="">Pick a card value</option>${RANKS.map((rank) => `<option value="${rank}" ${rank === chaal ? 'selected' : ''}>${rankName(rank)}</option>`).join('')}</select></label>` : ''}
       <div class="move-buttons">
@@ -211,7 +215,9 @@ function hand(state, selection, chaal) {
 const activity = (game) => `<section class="panel activity"><details open><summary>Table activity</summary><ol>${game.log.map((line) => `<li><span aria-hidden="true">${line.type === 'rank' ? '♛' : line.type === 'check' ? '✦' : '·'}</span>${esc(line.message)}</li>`).join('')}</ol></details></section>`
 
 function results(state, isHost) {
-  return `<section class="felt results-felt"><span class="results-crown">${icon('crown')}</span><h2>That’s the match.</h2>
+  const winner = state.players.find((player) => player.id === state.game.rankings[0])
+  const title = winner?.id === state.me ? 'You win!' : winner ? `${esc(winner.name)} wins!` : 'That’s the match.'
+  return `<section class="felt results-felt" data-celebration>${confetti}<span class="results-crown">${icon('crown')}</span><h2>${title}</h2>
     <ol class="standings">${state.game.rankings.map((id, index) => {
       const player = state.players.find((other) => other.id === id)
       return `<li><span>${ordinal(index + 1)}</span><span class="avatar tone-${player.avatar}" aria-hidden="true">${AVATARS[player.avatar]}</span><strong>${esc(player.name)}${id === state.me ? ' (you)' : ''}</strong></li>`

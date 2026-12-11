@@ -167,16 +167,15 @@ function settleLast(room) {
   return false
 }
 
-function nextRound(room, from, now) {
+function nextRound(room, leader, now) {
   const { game } = room
   game.round += 1
   game.claim = null
   game.last = null
   game.pile = []
   game.passes = 0
-  const next = nextPlayer(room, from)
-  note(game, 'round', `${next.name} opens round ${game.round}.`)
-  setTurn(room, next, now)
+  note(game, 'round', `${leader.name} opens round ${game.round}.`)
+  setTurn(room, leader, now)
 }
 
 function doPass(room, player, now, timedOut = false) {
@@ -196,7 +195,7 @@ function doPass(room, player, now, timedOut = false) {
     game.discarded += count
     game.pile = []
     note(game, 'round', `Everyone passed. ${count} ${count === 1 ? 'card was' : 'cards were'} discarded.`)
-    if (!settleLast(room)) nextRound(room, from, now)
+    if (!settleLast(room)) nextRound(room, nextPlayer(room, from), now)
     return
   }
   setTurn(room, nextPlayer(room, player.id), now)
@@ -223,6 +222,7 @@ export function act(room, player, { move, cards, claim, step, gameId }, now) {
     if (!game.last || game.last.playerId === player.id) throw new GameError('There is no play to check.')
     const last = playerWith(room, game.last.playerId)
     const truthful = game.last.cards.every((card) => card.rank === game.claim)
+    const winner = truthful ? last : player
     const loser = truthful ? player : last
     game.reveal = {
       cards: game.last.cards, claim: game.claim, truthful, playedBy: last.name,
@@ -231,7 +231,10 @@ export function act(room, player, { move, cards, claim, step, gameId }, now) {
     loser.hand.push(...game.pile)
     game.pile = []
     note(game, 'check', `${player.name} checked ${last.name}. ${loser.name} picked up ${game.reveal.count} cards.`)
-    if (!settleLast(room)) nextRound(room, last.id, now)
+    if (!settleLast(room)) {
+      const leader = winner.rank === null ? winner : nextPlayer(room, winner.id)
+      nextRound(room, leader, now)
+    }
     return
   }
   if (move !== 'play' || !Array.isArray(cards) || cards.length === 0 || cards.length > player.hand.length ||
